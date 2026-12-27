@@ -35,10 +35,10 @@ Le dossier `.venv/` est déjà dans le `.gitignore`.
 Pour les intégrations réelles (OBS, Spotify, macros clavier) :
 
 ```powershell
-.\.venv\Scripts\pip install obsws-python spotipy pynput
+.\.venv\Scripts\pip install obsws-python "websockets>=15" spotipy pynput
 ```
 
-> Ces trois-là restent optionnelles : les handlers les importent paresseusement,
+> Celles-ci restent optionnelles : les handlers les importent paresseusement,
 > donc l'application démarre sans elles. Seul le déclenchement d'une action du
 > type concerné renverra alors une erreur explicite.
 

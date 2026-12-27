@@ -1,7 +1,7 @@
 # Nest Deck
 
 Turn a Google Nest Hub — or any tablet with a browser, like an iPad — into a
-colourful, tactile control surface: a self-hosted "Stream Deck" you configure
+tactile broadcast console: a self-hosted "Stream Deck" you configure
 from a desktop app and cast (or simply open) over your LAN.
 
 Tap a tile to fire an action: a keyboard macro, launch an app, an OBS scene, a
@@ -16,7 +16,19 @@ editor; the Hub updates live.
 
 ## Features
 
-- **iOS-home-screen feel** — pastel tiles, springy motion, light & dark themes.
+- **"Régie" design** — a broadcast console: graphite keys with pilot lights,
+  amber for what is on air, red kept for live, recording and muted. Night by
+  default, with a brushed-aluminium day mode.
+- **Live OBS feedback** — the scene on air lights up, the live and recording
+  timers run on their tiles, muted sources turn red, whoever changed them.
+- **One-click scene import** — a button for every OBS scene, with a matching
+  icon. Run it again after adding scenes: only the new ones are created.
+- **Audio mixer** — a fader, a mute, live meters and a stream / headphones
+  switch per OBS source, plus *Tout couper*, which silences everything the
+  audience hears and then restores exactly what was open.
+- **Safety nets for streaming** — ending the live takes two taps, a warning
+  shows when you talk into a muted mic on air, and the status bar tracks
+  bitrate and dropped frames.
 - **Cast to the Nest Hub** — finds the device on your network and remembers it,
   reconnecting automatically on launch.
 - **No Hub? No problem** — open the deck URL on an iPad or any tablet for the
@@ -108,7 +120,7 @@ they would from a Hub.
 | --- | --- |
 | Media / volume | Nothing — system media keys |
 | Keyboard macros, launchers | The backend running natively on the PC you want to control |
-| OBS | OBS running with its WebSocket server enabled |
+| OBS, mixer, scene import | OBS 28+ running with its WebSocket server enabled |
 | Spotify | A one-off OAuth setup (see `RUNNING.md`) |
 | Meet / Zoom / Teams | The meeting window focused on the PC |
 | HTTP webhook | A reachable URL |
@@ -152,9 +164,12 @@ Open `http://localhost:5173/` for the Deck and `/editor` for the Editor.
 ### Before you push
 
 - **Type-check the frontend:** `npm run check` (must be 0 errors).
+- **Run the backend tests:** `pip install -e ".[test]"` then `pytest` in
+  `backend/`. The OBS ones talk to a small fake OBS, so none is needed.
 - **Keep colours in the design tokens.** `frontend/src/lib/theme.ts` is the
-  single source of truth; use the Tailwind utilities it generates (`bg-cat-*`,
-  `bg-app-*`, …) rather than hardcoding hex.
+  single source of truth, for both modes; use the Tailwind utilities it generates
+  (`bg-cat-*`, `bg-app-*`, `text-signal-*`, …) or its `var(--…)` variables rather
+  than hardcoding hex.
 - **Action handlers must never raise** — catch and return
   `{"status": "error", "message": ...}` so an offline service degrades to an
   error tile instead of a 500.
@@ -174,7 +189,7 @@ what you verified.
 ## Tech stack
 
 Svelte 5 · SvelteKit · Tailwind CSS 4 · TypeScript · FastAPI · SQLModel · SQLite ·
-pychromecast · pywebview · Phosphor Icons · Manrope.
+pychromecast · pywebview · Phosphor Icons · IBM Plex.
 
 ## License
 
