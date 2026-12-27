@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from . import __version__
 from . import events as events_module
 from .database import DATABASE_URL, init_db
 from .guard import LocalOnlyGuard
@@ -42,7 +43,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Nest Deck",
     description="FastAPI relay for the Nest Hub Max stream deck",
-    version="0.1.0",
+    version=__version__,
     lifespan=lifespan,
 )
 

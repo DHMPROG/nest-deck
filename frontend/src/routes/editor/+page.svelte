@@ -86,6 +86,7 @@
   let appPort = $state(8770);
   let portDraft = $state('8770');
   let portSaved = $state(false);
+  let appVersion = $state('');
 
   async function refreshSettings() {
     try {
@@ -93,6 +94,7 @@
       autostart = s.autostart;
       autostartSupported = s.autostart_supported;
       appPort = s.port;
+      appVersion = s.version;
       portDraft = String(s.port);
       return s;
     } catch {
@@ -940,6 +942,9 @@
                 aria-label="Port du serveur"
               />
             </div>
+            <p class="border-t border-app-border px-3 pt-2 pb-1 text-label text-app-muted">
+              Nest Deck {appVersion}
+            </p>
           </div>
         {/if}
       </div>
@@ -984,7 +989,7 @@
 
     <main class="flex min-w-0 flex-col gap-4 overflow-y-auto p-page">
       {#if activePage}
-        <div class="relative flex items-center gap-4">
+        <div class="relative flex flex-wrap items-center gap-4">
           <button
             type="button"
             class="grid size-12 shrink-0 place-items-center rounded-2xl text-[28px]"
@@ -1009,7 +1014,7 @@
             </div>
           {/if}
           <input
-            class="min-w-0 flex-1 rounded-xl border border-transparent px-2 py-1 text-page-heading hover:border-app-border focus:border-app-border"
+            class="min-w-40 flex-1 rounded-xl border border-transparent px-2 py-1 text-page-heading hover:border-app-border focus:border-app-border"
             value={activePage.name}
             onchange={(event) => renamePage(event.currentTarget.value)}
             aria-label="Nom de la page"

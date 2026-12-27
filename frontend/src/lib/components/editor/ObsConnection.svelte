@@ -118,9 +118,9 @@
       </label>
     </div>
     <small>
-      Dans OBS : <b>Outils → Paramètres du serveur WebSocket</b>, cochez « Activer
-      le serveur WebSocket ». Le port et le mot de passe sont dans « Afficher les
-      informations de connexion ».
+      Dans OBS : <b>Outils → Paramètres du serveur WebSocket</b>, cochez «&nbsp;Activer
+      le serveur WebSocket&nbsp;». Le port et le mot de passe sont dans «&nbsp;Afficher les
+      informations de connexion&nbsp;».
       {#if passwordSet}
         · <button type="button" class="link" onclick={forgetPassword}>oublier le mot de passe</button>
       {/if}

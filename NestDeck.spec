@@ -9,12 +9,46 @@ import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_all, collect_submodules
+from PyInstaller.utils.win32.versioninfo import (
+    FixedFileInfo,
+    StringFileInfo,
+    StringStruct,
+    StringTable,
+    VarFileInfo,
+    VarStruct,
+    VSVersionInfo,
+)
 
 ROOT = Path(SPECPATH)  # noqa: F821 - injected by PyInstaller
 
 # Make the backend package and the desktop modules importable during analysis.
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "desktop"))
+
+from app import __version__  # noqa: E402 - needs the path above
+
+# What Explorer shows under Properties > Details.
+_numbers = tuple(int(n) for n in __version__.split(".")) + (0,)
+version_info = VSVersionInfo(
+    ffi=FixedFileInfo(filevers=_numbers, prodvers=_numbers),
+    kids=[
+        StringFileInfo(
+            [
+                StringTable(
+                    "040904B0",
+                    [
+                        StringStruct("ProductName", "Nest Deck"),
+                        StringStruct("FileDescription", "Nest Deck"),
+                        StringStruct("FileVersion", __version__),
+                        StringStruct("ProductVersion", __version__),
+                        StringStruct("OriginalFilename", "NestDeck.exe"),
+                    ],
+                )
+            ]
+        ),
+        VarFileInfo([VarStruct("Translation", [0x0409, 1200])]),
+    ],
+)
 
 datas = [
     (str(ROOT / "frontend" / "build"), "frontend/build"),
@@ -75,4 +109,5 @@ exe = EXE(
     console=False,
     disable_windowed_traceback=False,
     icon=str(ROOT / "desktop" / "assets" / "NestDeck.ico"),
+    version=version_info,
 )

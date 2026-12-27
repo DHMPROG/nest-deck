@@ -226,6 +226,8 @@ export const api = {
 };
 
 export interface AppSettings {
+  /** Version of the running app, e.g. "2.0.0". */
+  version: string;
   onboarded: boolean;
   autostart: boolean;
   autostart_supported: boolean;

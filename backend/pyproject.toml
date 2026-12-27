@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nest-deck-backend"
-version = "0.1.0"
+version = "2.0.0"
 description = "FastAPI relay backend for Nest Deck — a custom Stream Deck for the Google Nest Hub Max"
 requires-python = ">=3.11"
 dependencies = [

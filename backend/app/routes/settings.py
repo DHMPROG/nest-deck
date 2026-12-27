@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
+from .. import __version__
 from ..services import autostart
 from ..services.obs_link import link
 from ..services import settings as store
@@ -30,6 +31,7 @@ def _snapshot() -> dict[str, Any]:
     password = stored.pop("obs_password", "")
     return {
         **stored,
+        "version": __version__,
         "obs_password_set": bool(password),
         # Autostart is live OS state, not a stored preference.
         "autostart": autostart.is_enabled(),
