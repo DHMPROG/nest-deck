@@ -562,7 +562,7 @@
     z-index: 70;
     display: grid;
     place-items: center;
-    background: rgb(0 0 0 / 0.35);
+    background: var(--backdrop);
     animation: backdrop-in 140ms ease-out;
   }
 
@@ -586,11 +586,9 @@
     width: min(560px, 92vw);
     max-height: 88vh;
     padding: 24px;
-    border-radius: 32px;
+    border-radius: 14px;
     background: var(--surface);
-    box-shadow:
-      0 4px 12px rgb(0 0 0 / 0.08),
-      0 12px 32px rgb(0 0 0 / 0.08);
+    box-shadow: var(--overlay-shadow);
   }
 
   .head {
@@ -605,7 +603,7 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 20px;
   }
 
@@ -626,7 +624,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     min-width: 0;
   }
@@ -635,7 +633,7 @@
   .field select {
     padding: 10px;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 8px;
     font-size: 15px;
     font-weight: 400;
     font-family: inherit;
@@ -652,7 +650,7 @@
     padding: 1px 4px;
     border-radius: 4px;
     background: var(--hover);
-    font-size: 12px;
+    font-size: 14px;
   }
 
   /* Launcher picker: a short scrollable list beats typing a program name. */
@@ -662,8 +660,8 @@
     gap: 6px;
     padding: 6px;
     border: 1px solid var(--border);
-    border-radius: 12px;
-    background: rgb(0 0 0 / 0.02);
+    border-radius: 8px;
+    background: var(--surface-sunken);
   }
 
   .picker-head {
@@ -679,7 +677,7 @@
     padding: 4px 8px;
     border-radius: 8px;
     background: var(--hover);
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .crumb:disabled {
@@ -693,7 +691,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     direction: rtl; /* keep the deepest folder visible when it overflows */
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 400;
     color: var(--muted);
   }
@@ -719,12 +717,12 @@
   }
 
   .picker-list button:hover {
-    background: rgb(0 0 0 / 0.06);
+    background: var(--hover);
   }
 
   .empty-hint {
     padding: 8px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 400;
     color: var(--muted);
   }
@@ -736,8 +734,8 @@
     gap: 6px;
     padding: 8px;
     border-radius: 8px;
-    border: 1px dashed rgb(0 0 0 / 0.15);
-    font-size: 13px;
+    border: 1px dashed var(--border);
+    font-size: 14px;
     color: var(--muted);
   }
 
@@ -751,8 +749,8 @@
     flex-direction: column;
     gap: 12px;
     padding: 14px;
-    border-radius: 16px;
-    background: rgb(0 0 0 / 0.03);
+    border-radius: 10px;
+    background: var(--surface-sunken);
   }
 
   .swatches {
@@ -763,21 +761,21 @@
   .swatch {
     width: 28px;
     height: 28px;
-    border-radius: 999px;
+    border-radius: 8px;
     border: 3px solid transparent;
   }
 
   .swatch.on {
-    border-color: rgb(0 0 0 / 0.35);
+    border-color: var(--text-strong);
   }
 
   .scope {
     display: flex;
     gap: 8px;
     padding: 10px 12px;
-    border-radius: 12px;
+    border-radius: 8px;
     background: var(--hover);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
     color: var(--muted);
   }
@@ -790,10 +788,10 @@
 
   .error {
     padding: 10px 12px;
-    border-radius: 12px;
-    background: #ffe5e4;
-    color: #4a0f0a;
-    font-size: 13px;
+    border-radius: 8px;
+    background: var(--live-soft);
+    color: var(--live-text);
+    font-size: 14px;
   }
 
   .actions {
@@ -813,7 +811,7 @@
     gap: 6px;
     height: 40px;
     padding: 0 18px;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
   }
@@ -823,12 +821,12 @@
   }
 
   .primary {
-    background: #1c1c1e;
-    color: #fff;
+    background: var(--amber);
+    color: var(--on-amber);
   }
 
   .danger {
-    background: #ffe5e4;
-    color: #c4271e;
+    background: var(--live-soft);
+    color: var(--live-text);
   }
 </style>

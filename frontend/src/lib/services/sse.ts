@@ -9,6 +9,8 @@
  * surfacing the connection state.
  */
 
+import type { ObsLiveState } from '$lib/types';
+
 const BASE = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '');
 
 export interface EventHandlers {
@@ -21,6 +23,8 @@ export interface EventHandlers {
   action_updated?: (payload: { action_id: string }) => void;
   /** A category was created, renamed or removed. */
   category_updated?: (payload: { category_id: string }) => void;
+  /** OBS changed scene, went live, moved a fader… Carries the whole state. */
+  obs_state?: (payload: ObsLiveState) => void;
   /** Connection came up (also fires after an automatic reconnect). */
   onopen?: () => void;
   /** Connection dropped; EventSource will retry by itself. */
@@ -34,7 +38,8 @@ const EVENT_NAMES = [
   'tile_updated',
   'action_fired',
   'action_updated',
-  'category_updated'
+  'category_updated',
+  'obs_state'
 ] as const;
 
 /**
@@ -61,6 +66,29 @@ export function subscribeToEvents(handlers: EventHandlers): () => void {
       }
     });
   }
+
+  return () => source.close();
+}
+
+/**
+ * Audio levels, `{input: [left dB, right dB, pre-fader dB]}`, ten times a
+ * second. Its own stream: OBS only computes them while someone listens.
+ */
+export function subscribeToMeters(
+  onlevels: (levels: Record<string, [number, number, number]>) => void
+): () => void {
+  if (typeof EventSource === 'undefined') return () => {};
+
+  const source = new EventSource(`${BASE}/api/obs/meters`);
+  source.addEventListener('meters', (event) => {
+    try {
+      onlevels(JSON.parse((event as MessageEvent).data));
+    } catch {
+      // A malformed frame must not kill the stream.
+    }
+  });
+  // A dead stream must not leave the meters frozen at their last level.
+  source.onerror = () => onlevels({});
 
   return () => source.close();
 }

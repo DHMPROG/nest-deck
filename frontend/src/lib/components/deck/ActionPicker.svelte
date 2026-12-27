@@ -125,7 +125,7 @@
     z-index: 50;
     display: grid;
     place-items: center;
-    background: rgb(0 0 0 / 0.35);
+    background: var(--backdrop);
     animation: backdrop-in 150ms ease-out;
   }
 
@@ -149,11 +149,10 @@
     width: min(900px, 88vw);
     max-height: 80vh;
     padding: 24px;
-    border-radius: 32px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
     background: var(--surface);
-    box-shadow:
-      0 4px 12px rgb(0 0 0 / 0.08),
-      0 12px 32px rgb(0 0 0 / 0.08);
+    box-shadow: var(--overlay-shadow);
   }
 
   .sheet-head {
@@ -168,7 +167,7 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 20px;
   }
 
@@ -207,8 +206,8 @@
     /* Comfortable touch target on the Hub. */
     height: 56px;
     padding: 0 16px;
-    border-radius: 16px;
-    font-size: 15px;
+    border-radius: 8px;
+    font-size: 17px;
     text-align: left;
   }
 </style>

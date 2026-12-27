@@ -1,7 +1,7 @@
 <script lang="ts">
   import { dndzone } from 'svelte-dnd-action';
   import EditableTile from './EditableTile.svelte';
-  import { categoryPalette, gridOf } from '$lib/theme';
+  import { gridOf } from '$lib/theme';
   import type { Page, TileSlot } from '$lib/types';
 
   interface Props {
@@ -31,7 +31,6 @@
     slot: TileSlot;
   }
 
-  const palette = $derived(categoryPalette(page?.color));
   const grid = $derived(gridOf(page));
 
   const idOf = (slot: TileSlot) =>
@@ -71,7 +70,6 @@
   {#each items as item (item.id)}
     <EditableTile
       slot={item.slot}
-      {palette}
       {onedit}
       {onremove}
       {onduplicate}

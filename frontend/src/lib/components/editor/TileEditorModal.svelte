@@ -1,6 +1,7 @@
 <script lang="ts">
   import IconPicker from './IconPicker.svelte';
-  import { CATEGORY_TOKENS, categoryPalette, tokens } from '$lib/theme';
+  import { kindLabel } from '$lib/signal';
+  import { CATEGORY_TOKENS } from '$lib/theme';
   import { tileIcon, tileLabel } from '$lib/types';
   import type { Action, Category, TileSlot } from '$lib/types';
 
@@ -8,7 +9,6 @@
     slot: TileSlot | null;
     categories: Category[];
     actions: Action[];
-    pageColor: string;
     onsave: (patch: {
       action_id?: string;
       custom_label?: string | null;
@@ -19,13 +19,11 @@
     oncancel: () => void;
   }
 
-  let { slot, categories, actions, pageColor, onsave, onconfigure, oncancel }: Props =
-    $props();
+  let { slot, categories, actions, onsave, onconfigure, oncancel }: Props = $props();
 
   let actionId = $state('');
   let label = $state('');
   let icon = $state('');
-  let colorOverride = $state('');
 
   // Re-seed the form each time a different slot is opened.
   $effect(() => {
@@ -33,7 +31,6 @@
     actionId = slot.tile.action_id ?? '';
     label = slot.tile.custom_label ?? '';
     icon = slot.tile.custom_icon ?? '';
-    colorOverride = '';
   });
 
   /** The tile's own copy; picking a catalog entry instead swaps in a fresh copy. */
@@ -46,10 +43,8 @@
   const preview = $derived({
     label: label.trim() || selected?.label || tileLabel(slot?.tile ?? null),
     icon: icon.trim() || selected?.icon || tileIcon(slot?.tile ?? null),
-    type: selected?.type ?? slot?.tile?.action?.type ?? ''
+    type: kindLabel(selected ?? slot?.tile?.action)
   });
-
-  const palette = $derived(categoryPalette(colorOverride || pageColor));
 
   const grouped = $derived(
     [...categories]
@@ -103,15 +98,11 @@
         <p class="text-label uppercase tracking-wide text-app-muted">Aperçu</p>
         <div
           class="preview-tile"
-          style="background: {palette.bg}; color: {palette.text}"
         >
-          <i
-            class="ph-duotone ph-{preview.icon} preview-icon"
-            style="color: {palette.accentDeep}"
-            aria-hidden="true"
-          ></i>
+          <span class="preview-led"></span>
+          <i class="ph ph-{preview.icon} preview-icon" aria-hidden="true"></i>
           <span class="preview-title">{preview.label}</span>
-          <span class="preview-sub">{preview.type}</span>
+          <span class="preview-sub console">{preview.type}</span>
         </div>
       </div>
 
@@ -178,31 +169,6 @@
           </small>
         </div>
 
-        <div class="field">
-          <span>Couleur (aperçu seulement)</span>
-          <div class="swatches">
-            <button
-              type="button"
-              class="swatch"
-              class:on={colorOverride === ''}
-              style="background: {categoryPalette(pageColor).accent}"
-              onclick={() => (colorOverride = '')}
-              aria-label="Couleur de la page"
-            ></button>
-            {#each CATEGORY_TOKENS as token (token)}
-              <button
-                type="button"
-                class="swatch"
-                class:on={colorOverride === token}
-                style="background: {tokens.category[token].accent}"
-                onclick={() => (colorOverride = token)}
-                aria-label={token}
-              ></button>
-            {/each}
-          </div>
-          <small>La couleur d'une tuile suit celle de sa page — à changer dans la page.</small>
-        </div>
-
         <div class="actions">
           <button type="button" class="ghost" onclick={oncancel}>Annuler</button>
           <button type="button" class="primary" onclick={save}>Enregistrer</button>
@@ -221,7 +187,7 @@
     z-index: 60;
     display: grid;
     place-items: center;
-    background: rgb(0 0 0 / 0.35);
+    background: var(--backdrop);
     animation: backdrop-in 140ms ease-out;
   }
 
@@ -245,11 +211,9 @@
     gap: 24px;
     width: min(760px, 90vw);
     padding: 24px;
-    border-radius: 32px;
+    border-radius: 14px;
     background: var(--surface);
-    box-shadow:
-      0 4px 12px rgb(0 0 0 / 0.08),
-      0 12px 32px rgb(0 0 0 / 0.08);
+    box-shadow: var(--overlay-shadow);
   }
 
   .preview-pane {
@@ -261,30 +225,42 @@
   .preview-tile {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+    align-items: flex-start;
     aspect-ratio: 224 / 193;
-    border-radius: 24px;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
     box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.06),
-      0 4px 12px rgb(0 0 0 / 0.06);
+      inset 0 1px 0 var(--key-edge),
+      var(--key-shadow);
+  }
+
+  .preview-led {
+    width: 34px;
+    height: 4px;
+    margin-bottom: auto;
+    border-radius: 2px;
+    background: var(--led-off);
   }
 
   .preview-icon {
-    font-size: 56px;
+    font-size: 40px;
     line-height: 1;
   }
 
   .preview-title {
-    font-size: 18px;
-    font-weight: 700;
+    margin-top: 10px;
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--text-strong);
   }
 
   .preview-sub {
-    font-size: 13px;
-    font-weight: 500;
-    opacity: 0.55;
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--muted);
   }
 
   .form {
@@ -297,7 +273,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
   }
 
@@ -306,7 +282,7 @@
     height: 40px;
     padding: 0 10px;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 8px;
     font-size: 15px;
     font-weight: 400;
     background: var(--surface);
@@ -318,24 +294,8 @@
   }
 
   .reset {
-    color: #007aff;
+    color: var(--amber);
     text-decoration: underline;
-  }
-
-  .swatches {
-    display: flex;
-    gap: 8px;
-  }
-
-  .swatch {
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
-    border: 3px solid transparent;
-  }
-
-  .swatch.on {
-    border-color: rgb(0 0 0 / 0.35);
   }
 
   /* Sends you to the action itself — a different object from the tile, so it
@@ -348,7 +308,7 @@
     padding: 10px 12px;
     border-radius: 14px;
     background: var(--hover);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     text-align: left;
   }
@@ -375,7 +335,7 @@
     padding: 10px 12px;
     border-radius: 14px;
     background: var(--hover);
-    font-size: 13px;
+    font-size: 14px;
     color: var(--muted);
   }
 
@@ -389,7 +349,7 @@
   .actions button {
     height: 40px;
     padding: 0 18px;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
   }
@@ -399,7 +359,7 @@
   }
 
   .primary {
-    background: #1c1c1e;
-    color: #fff;
+    background: var(--amber);
+    color: var(--on-amber);
   }
 </style>

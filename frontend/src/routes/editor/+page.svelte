@@ -10,7 +10,9 @@
   import ActionEditorModal from '$lib/components/editor/ActionEditorModal.svelte';
   import CastPanel from '$lib/components/editor/CastPanel.svelte';
   import OnboardingWizard from '$lib/components/editor/OnboardingWizard.svelte';
+  import { obs } from '$lib/stores/obs.svelte';
   import { theme } from '$lib/stores/theme.svelte';
+  import ObsPanel from '$lib/components/editor/ObsPanel.svelte';
   import EditableGrid from '$lib/components/editor/EditableGrid.svelte';
   import IconPicker from '$lib/components/editor/IconPicker.svelte';
   import PageList from '$lib/components/editor/PageList.svelte';
@@ -60,9 +62,12 @@
     }
   }
 
-  function flash(message: string) {
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function flash(message: string, ms = 2200) {
     notice = message;
-    setTimeout(() => (notice = null), 2200);
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => (notice = null), ms);
   }
 
   function fail(cause: unknown) {
@@ -125,6 +130,14 @@
     }
   }
 
+  /**
+   * A refetch can cross the deletion of the very page it asks for. The event
+   * announcing that deletion is right behind and brings the right list.
+   */
+  function outdated(cause: unknown) {
+    if (!(cause instanceof ApiError && cause.status === 404)) fail(cause);
+  }
+
   onMount(() => {
     void load();
     void (async () => {
@@ -137,9 +150,9 @@
     // the server already confirmed.
     disconnectLive = subscribeToEvents({
       tile_updated: ({ page_id }) => {
-        if (page_id === activePageId) void loadTiles();
+        if (page_id === activePageId) void loadTiles().catch(outdated);
       },
-      page_updated: () => void loadPages(),
+      page_updated: () => void loadPages().catch(outdated),
       profile_updated: () => void load(),
       profile_activated: () => void load(),
       action_updated: async () => {
@@ -147,7 +160,9 @@
       },
       category_updated: async () => {
         categories = await api.listCategories();
-      }
+      },
+      obs_state: (state) => obs.apply(state),
+      onopen: () => void obs.refresh()
     });
   });
 
@@ -419,6 +434,52 @@
       });
     } catch (cause) {
       fail(cause);
+    }
+  }
+
+  // -- OBS -------------------------------------------------------------------
+  let obsOpen = $state(false);
+  let importing = $state(false);
+
+  /** One click: a page with a button for every scene, or just the new ones. */
+  async function importScenes() {
+    if (importing || !profile) return;
+    importing = true;
+    try {
+      const result = await api.importScenes(profile.id);
+      await loadPages();
+      if (result.page_id) {
+        activePageId = result.page_id;
+        await loadTiles();
+      }
+      obsOpen = false;
+
+      const added = result.added.length;
+      const messages = [
+        added === 0
+          ? 'Toutes tes scènes sont déjà là.'
+          : added === 1
+            ? `Scène « ${result.added[0]} » ajoutée.`
+            : `${added} scènes importées.`
+      ];
+      if (result.stale.length) {
+        messages.push(`Absentes d’OBS : ${result.stale.join(', ')}.`);
+      }
+      flash(messages.join(' '), result.stale.length ? 7000 : 3000);
+
+      if (added > 0) {
+        pushUndo('import des scènes', async () => {
+          for (const id of result.new_tiles) await api.clearTile(id);
+          for (const id of result.new_pages) await api.deletePage(id);
+          await loadPages();
+        });
+      }
+    } catch (cause) {
+      // Not connected: show where to fix it rather than just saying so.
+      if (cause instanceof ApiError && cause.status === 503) obsOpen = true;
+      fail(cause);
+    } finally {
+      importing = false;
     }
   }
 
@@ -714,11 +775,10 @@
 <div class="hidden h-screen grid-rows-[64px_1fr] min-[1024px]:grid">
   <!-- Top bar -------------------------------------------------------------- -->
   <header class="flex items-center gap-3 border-b border-app-border px-5">
-    <h1 class="text-page-heading">Nest Deck</h1>
-    <span class="text-label text-app-muted">Éditeur</span>
+    <span class="size-2.5 shrink-0 rounded-[2px] bg-signal-amber"></span>
+    <h1 class="console text-[15px] font-semibold whitespace-nowrap">Nest Deck</h1>
 
     <div class="ml-auto flex items-center gap-2">
-      <CastPanel />
       {#if notice}
         <span class="rounded-pill bg-cat-meeting px-3 py-1 text-label text-cat-meeting-text">
           {notice}
@@ -729,10 +789,12 @@
           {error}
         </span>
       {/if}
+      <ObsPanel bind:open={obsOpen} {importing} onimport={importScenes} />
+      <CastPanel />
 
       <button
         type="button"
-        class="h-10 rounded-pill px-3 text-label hover:bg-app-hover disabled:opacity-40"
+        class="h-10 whitespace-nowrap rounded-pill px-3 text-label hover:bg-app-hover disabled:opacity-40"
         onclick={undo}
         disabled={undoStack.length === 0}
         title="Ctrl+Z"
@@ -754,7 +816,7 @@
 
       <button
         type="button"
-        class="h-10 rounded-pill px-3 text-label hover:bg-app-hover"
+        class="h-10 whitespace-nowrap rounded-pill px-3 text-label hover:bg-app-hover"
         onclick={() => importInput?.click()}
       >
         <i class="ph ph-upload-simple" aria-hidden="true"></i> Importer
@@ -769,7 +831,7 @@
 
       <button
         type="button"
-        class="h-10 rounded-pill px-3 text-label hover:bg-app-hover"
+        class="h-10 whitespace-nowrap rounded-pill px-3 text-label hover:bg-app-hover"
         onclick={exportProfile}
       >
         <i class="ph ph-download-simple" aria-hidden="true"></i> Exporter
@@ -777,13 +839,13 @@
 
       <button
         type="button"
-        class="h-10 rounded-pill px-3 text-label hover:bg-app-hover"
-        class:bg-black={livePreview}
-        class:text-white={livePreview}
+        class="h-10 whitespace-nowrap rounded-pill px-3 text-label hover:bg-app-hover"
+        class:bg-signal-amber-soft={livePreview}
+        class:text-signal-amber={livePreview}
         onclick={() => (livePreview = !livePreview)}
         aria-pressed={livePreview}
       >
-        <i class="ph ph-monitor-play" aria-hidden="true"></i> Live preview
+        <i class="ph ph-monitor-play" aria-hidden="true"></i> Aperçu
       </button>
 
       <button
@@ -823,7 +885,7 @@
 
         {#if settingsOpen}
           <div
-            class="absolute top-12 right-0 z-40 w-72 rounded-2xl bg-app-surface p-2 shadow-hover"
+            class="absolute top-12 right-0 z-40 w-80 rounded-2xl border border-app-border bg-app-surface p-2 shadow-hover"
           >
             <button
               type="button"
@@ -845,11 +907,11 @@
               <span
                 class="relative h-6 w-10 shrink-0 rounded-pill transition-colors"
                 style="background: {autostart
-                  ? tokens.category.meeting.accent
+                  ? tokens.signal.amber
                   : 'var(--border)'}"
               >
                 <span
-                  class="absolute top-0.5 size-5 rounded-pill bg-white transition-all"
+                  class="absolute top-0.5 size-5 rounded-lg bg-app-text transition-all"
                   style="left: {autostart ? '1.25rem' : '0.125rem'}"
                 ></span>
               </span>
@@ -909,6 +971,15 @@
         ondelete={deletePage}
         onreorder={reorderPage}
       />
+      <button
+        type="button"
+        class="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-signal-amber text-body font-medium text-signal-amber hover:bg-signal-amber-soft disabled:opacity-60"
+        onclick={importScenes}
+        disabled={importing}
+      >
+        <i class="ph ph-film-slate" aria-hidden="true"></i>
+        {importing ? 'Import en cours…' : 'Importer mes scènes OBS'}
+      </button>
     </aside>
 
     <main class="flex min-w-0 flex-col gap-4 overflow-y-auto p-page">
@@ -976,7 +1047,7 @@
                 class="size-7 rounded-pill border-[3px]"
                 style="background: {tokens.category[token].accent}; border-color: {activePage.color ===
                 token
-                  ? 'rgb(0 0 0 / 0.35)'
+                  ? 'var(--text-strong)'
                   : 'transparent'}"
                 onclick={() => setPageColor(token)}
                 aria-label="Couleur {token}"
@@ -1017,7 +1088,7 @@
               src="/"
               title="Aperçu du Deck"
               class="origin-top-left border-0"
-              style="width: 1280px; height: 800px; transform: scale(0.29)"
+              style="width: 1280px; height: 800px; transform: scale(0.297)"
             ></iframe>
           </div>
         </div>
@@ -1051,7 +1122,6 @@
   slot={editingSlot}
   {categories}
   {actions}
-  pageColor={activePage?.color ?? 'pc'}
   onsave={saveTileEdit}
   onconfigure={configureEditingTile}
   oncancel={() => (editingSlot = null)}

@@ -10,7 +10,14 @@
 
 import { api, ApiError } from '$lib/services/api';
 import { subscribeToEvents } from '$lib/services/sse';
+import { obs } from '$lib/stores/obs.svelte';
 import type { Page, Profile, TileSlot } from '$lib/types';
+
+/**
+ * Which page is on screen, for the life of the tab. The Deck reloads itself
+ * every 9 minutes to stay on the Hub; it must come back to the same place.
+ */
+const VIEW_KEY = 'nest-deck-view';
 
 class DeckState {
   profiles = $state<Profile[]>([]);
@@ -18,6 +25,8 @@ class DeckState {
   pages = $state<Page[]>([]);
   pageIndex = $state(0);
   slots = $state<TileSlot[]>([]);
+  /** The mixer sits after the last page, as one more tab. */
+  mixer = $state(false);
 
   online = $state(false);
   loading = $state(true);
@@ -39,6 +48,7 @@ class DeckState {
   #tiles = new Map<string, TileSlot[]>();
   /** Set when the stream dropped: the next open must catch up. */
   #missedEvents = false;
+  #restored = false;
 
   #fail(cause: unknown) {
     // An unreachable backend is a state, not an error: the status dot shows it
@@ -72,6 +82,7 @@ class DeckState {
       onopen: () => {
         this.online = true;
         this.error = null;
+        void obs.refresh();
         if (this.#missedEvents) {
           this.#missedEvents = false;
           void this.load();
@@ -98,6 +109,7 @@ class DeckState {
       profile_activated: () => {
         // A different profile took over: reload everything.
         this.pageIndex = 0;
+        this.mixer = false;
         void this.load();
       },
 
@@ -106,7 +118,9 @@ class DeckState {
         // Tiles inline their action, so a renamed or retyped action changes
         // what is on screen even though no tile row was touched.
         void this.#loadAllTiles();
-      }
+      },
+
+      obs_state: (state) => obs.apply(state)
     });
   }
 
@@ -146,6 +160,7 @@ class DeckState {
         return;
       }
       this.pages = await api.listPages(this.profile.id);
+      this.#restoreView();
       this.pageIndex = Math.min(this.pageIndex, Math.max(this.pages.length - 1, 0));
       await this.#loadAllTiles();
       this.online = true;
@@ -154,6 +169,29 @@ class DeckState {
       this.#fail(cause);
     } finally {
       this.loading = false;
+    }
+  }
+
+  #restoreView() {
+    if (this.#restored) return;
+    this.#restored = true;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(VIEW_KEY) ?? '{}');
+      this.pageIndex = Math.max(0, this.pages.findIndex((p) => p.id === saved.page));
+      this.mixer = saved.mixer === true;
+    } catch {
+      /* no storage: start on the first page */
+    }
+  }
+
+  #saveView() {
+    try {
+      sessionStorage.setItem(
+        VIEW_KEY,
+        JSON.stringify({ page: this.activePage?.id, mixer: this.mixer })
+      );
+    } catch {
+      /* no storage: nothing to come back to */
     }
   }
 
@@ -181,21 +219,32 @@ class DeckState {
     }
   }
 
+  openMixer() {
+    this.direction = 1;
+    this.mixer = true;
+    this.#saveView();
+  }
+
   async goToPage(index: number) {
-    if (index < 0 || index >= this.pages.length || index === this.pageIndex) return;
-    this.direction = index > this.pageIndex ? 1 : -1;
+    if (index < 0 || index >= this.pages.length) return;
+    if (index === this.pageIndex && !this.mixer) return;
+    this.direction = index > this.pageIndex && !this.mixer ? 1 : -1;
+    this.mixer = false;
     this.pageIndex = index;
+    this.#saveView();
     const cached = this.#tiles.get(this.pages[index].id);
     if (cached) this.slots = cached;
     else await this.refreshTiles();
   }
 
-  nextPage() {
-    return this.goToPage(this.pageIndex + 1);
+  async nextPage() {
+    if (this.mixer) return;
+    if (this.pageIndex >= this.pages.length - 1) this.openMixer();
+    else await this.goToPage(this.pageIndex + 1);
   }
 
-  previousPage() {
-    return this.goToPage(this.pageIndex - 1);
+  async previousPage() {
+    await this.goToPage(this.mixer ? this.pages.length - 1 : this.pageIndex - 1);
   }
 
   /**

@@ -2,22 +2,22 @@
   /**
    * Deck kiosk view — 1280x800, no scroll, touch only.
    *
-   * Header (80px) · grid (flex) · status bar (60px).
+   * Header (84px) · grid or mixer (flex) · status bar (60px).
    */
   import { onMount, onDestroy } from 'svelte';
   import { fade } from 'svelte/transition';
   import HeartbeatKeepAlive from '$lib/components/deck/HeartbeatKeepAlive.svelte';
+  import Mixer from '$lib/components/deck/Mixer.svelte';
+  import OnAir from '$lib/components/deck/OnAir.svelte';
   import PageTabs from '$lib/components/deck/PageTabs.svelte';
   import StatusBar from '$lib/components/deck/StatusBar.svelte';
   import TileGrid from '$lib/components/deck/TileGrid.svelte';
-  import { deck } from '$lib/stores/profile.svelte';
   import { editMode } from '$lib/stores/editMode.svelte';
-  import { categoryPalette, tokens } from '$lib/theme';
+  import { obs } from '$lib/stores/obs.svelte';
+  import { deck } from '$lib/stores/profile.svelte';
 
   let clock = $state(formatTime(new Date()));
   let showProfiles = $state(false);
-
-  const palette = $derived(categoryPalette(deck.activePage?.color));
 
   function formatTime(date: Date): string {
     return date.toLocaleTimeString('fr-FR', {
@@ -30,17 +30,20 @@
   let timer: ReturnType<typeof setInterval>;
 
   let disconnectLive: (() => void) | null = null;
+  let stopClocks: (() => void) | null = null;
 
   onMount(() => {
     timer = setInterval(() => (clock = formatTime(new Date())), 1000);
     void deck.load();
     // Live sync: an edit in the Editor lands here without a reload.
     disconnectLive = deck.connectLive();
+    stopClocks = obs.connect();
   });
 
   onDestroy(() => {
     clearInterval(timer);
     disconnectLive?.();
+    stopClocks?.();
   });
 
   /**
@@ -77,11 +80,11 @@
   onpointerup={onBackgroundPointerUp}
 >
   <!-- Header --------------------------------------------------------------- -->
-  <header class="flex h-20 shrink-0 items-center justify-between px-page">
-    <div class="relative flex min-w-0 items-center gap-3">
+  <header class="flex h-21 shrink-0 items-center gap-5 px-page">
+    <div class="relative shrink-0">
       <button
         type="button"
-        class="flex h-11 min-w-11 items-center gap-3 rounded-pill pr-4"
+        class="console flex h-11 max-w-60 items-center gap-3 text-[15px] font-semibold"
         onpointerup={(e) => {
           e.stopPropagation();
           showProfiles = !showProfiles;
@@ -89,18 +92,14 @@
         aria-haspopup="menu"
         aria-expanded={showProfiles}
       >
-        <span
-          class="grid size-11 shrink-0 place-items-center rounded-pill"
-          style="background: {palette.bg}; color: {palette.accentDeep}"
-        >
-          <i class="ph ph-{deck.profile?.icon ?? 'house'} text-2xl" aria-hidden="true"></i>
-        </span>
-        <span class="truncate text-page-heading">{deck.profile?.name ?? '—'}</span>
+        <span class="size-2.5 shrink-0 rounded-[2px] bg-signal-amber"></span>
+        <span class="truncate">{deck.profile?.name ?? 'Nest Deck'}</span>
+        <i class="ph ph-caret-down text-app-muted" aria-hidden="true"></i>
       </button>
 
       {#if showProfiles}
         <ul
-          class="absolute top-14 left-0 z-20 flex min-w-56 flex-col gap-1 rounded-container bg-app-surface p-2 shadow-hover"
+          class="absolute top-13 left-0 z-20 flex min-w-60 flex-col gap-1 rounded-container border border-app-border bg-app-surface p-2 shadow-hover"
           transition:fade={{ duration: 120 }}
           role="menu"
         >
@@ -108,8 +107,9 @@
             <li>
               <button
                 type="button"
-                class="flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-body"
-                style={candidate.active ? `background: ${palette.bg}; color: ${palette.text}` : ''}
+                class="flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-body {candidate.active
+                  ? 'bg-signal-amber-soft text-signal-amber'
+                  : ''}"
                 onpointerup={(e) => {
                   e.stopPropagation();
                   showProfiles = false;
@@ -129,48 +129,36 @@
       {/if}
     </div>
 
-    <PageTabs />
+    <div class="flex min-w-0 flex-1 justify-center"><PageTabs /></div>
 
-    <div class="flex items-center gap-3">
+    <div class="flex shrink-0 items-center gap-3">
       {#if editMode.active}
         <!-- Save and leave wiggle mode. -->
         <button
           type="button"
-          class="flex h-11 items-center gap-2 rounded-pill px-4 text-label"
-          style="background: {palette.accent}; color: white"
+          class="console flex h-11 items-center gap-2 rounded-pill bg-signal-amber px-4 text-[13px] font-semibold text-signal-on-amber"
           onpointerup={(e) => {
             e.stopPropagation();
             editMode.exit();
           }}
         >
-          <i class="ph ph-x" aria-hidden="true"></i>
+          <i class="ph ph-check" aria-hidden="true"></i>
           <span>Terminé</span>
         </button>
       {:else}
-        <span
-          class="size-2.5 rounded-pill"
-          style="background: {deck.online ? tokens.category.meeting.accent : tokens.category.stream.accent}"
-          title={deck.online ? 'backend en ligne' : 'backend hors ligne'}
-        ></span>
-        <span class="tabular-nums text-page-heading">{clock}</span>
+        <OnAir />
+        <span class="font-mono text-[22px] font-medium tabular-nums">{clock}</span>
       {/if}
     </div>
   </header>
 
-  <!-- Grid ----------------------------------------------------------------- -->
-  <TileGrid />
+  <!-- Grid or mixer -------------------------------------------------------- -->
+  {#if deck.mixer}
+    <Mixer />
+  {:else}
+    <TileGrid />
+  {/if}
 
   <!-- Status bar ------------------------------------------------------------ -->
   <StatusBar />
 </div>
-
-<!-- Editor shortcut for the desktop admin. -->
-<a
-  href="/editor"
-  target="_blank"
-  rel="noopener"
-  class="fixed right-3 bottom-3 grid size-11 place-items-center rounded-pill text-app-muted opacity-40"
-  aria-label="Ouvrir l'éditeur"
->
-  <i class="ph ph-gear text-xl" aria-hidden="true"></i>
-</a>

@@ -1,6 +1,6 @@
 /**
- * Status bar feedback. Holds the last action result and fades back to the
- * ambient (clock / wifi) state after 2.5s.
+ * Status bar feedback. `current` is the fresh result, highlighted for 2.5s;
+ * `last` stays on the console afterwards as "dernière action".
  */
 
 export type Tone = 'ok' | 'error';
@@ -15,13 +15,14 @@ const LINGER_MS = 2500;
 
 class StatusState {
   current = $state<Toast | null>(null);
+  last = $state<Toast | null>(null);
 
   #seq = 0;
   #timer: ReturnType<typeof setTimeout> | null = null;
 
   show(text: string, tone: Tone) {
     if (this.#timer) clearTimeout(this.#timer);
-    this.current = { id: ++this.#seq, text, tone };
+    this.current = this.last = { id: ++this.#seq, text, tone };
     this.#timer = setTimeout(() => {
       this.current = null;
       this.#timer = null;

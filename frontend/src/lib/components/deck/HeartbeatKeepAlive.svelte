@@ -31,9 +31,31 @@
     }
   }
 
+  /** Never pull the page from under a finger: a fader may be moving. */
+  const QUIET_MS = 8_000;
+  /** ...but stay clear of the timeout, whatever happens. */
+  const LATEST_MS = 40_000;
+
   onMount(() => {
     if (!enabled) return;
-    const timer = setInterval(reloadIfReachable, minutes * 60 * 1000);
-    return () => clearInterval(timer);
+    let lastTouch = 0;
+    const touched = () => (lastTouch = Date.now());
+    window.addEventListener('pointerdown', touched, true);
+    window.addEventListener('pointerup', touched, true);
+
+    let due = Date.now() + minutes * 60 * 1000;
+    const timer = setInterval(() => {
+      const late = Date.now() - due;
+      if (late < 0) return;
+      if (Date.now() - lastTouch < QUIET_MS && late < LATEST_MS) return;
+      due = Date.now() + minutes * 60 * 1000;
+      void reloadIfReachable();
+    }, 2000);
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('pointerdown', touched, true);
+      window.removeEventListener('pointerup', touched, true);
+    };
   });
 </script>

@@ -14,9 +14,12 @@ import type {
   Category,
   FireResult,
   InstalledApp,
+  ObsLiveState,
+  ObsOutput,
   ObsState,
   Page,
   Profile,
+  SceneImport,
   Tile,
   TileSlot
 } from '$lib/types';
@@ -179,6 +182,19 @@ export const api = {
 
   /** Scenes, sources and audio inputs of the configured OBS. Never throws on OBS being off. */
   obsState: () => request<ObsState>('/obs/state'),
+  /** What OBS is doing right now; kept current by the `obs_state` event. */
+  obsLive: () => request<ObsLiveState>('/obs/live'),
+  obsInput: (body: { name: string; muted?: boolean; db?: number; output?: ObsOutput }) =>
+    request<{ status: string }>('/obs/input', { method: 'PATCH', ...json(body) }),
+  /** Mute everything the audience hears, or give it back. */
+  obsPanic: (on: boolean) =>
+    request<ObsLiveState>('/obs/panic', { method: 'POST', ...json({ on }) }),
+  /** One tile per OBS scene. Running it again only adds what is new. */
+  importScenes: (profileId?: string) =>
+    request<SceneImport>('/obs/import-scenes', {
+      method: 'POST',
+      ...json({ profile_id: profileId ?? null })
+    }),
 
   // -- fire -----------------------------------------------------------------
   fire: (tileId: string) =>

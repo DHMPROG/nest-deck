@@ -5,7 +5,7 @@
   import Tile from './Tile.svelte';
   import { deck } from '$lib/stores/profile.svelte';
   import { editMode } from '$lib/stores/editMode.svelte';
-  import { categoryPalette, gridOf } from '$lib/theme';
+  import { gridOf } from '$lib/theme';
   import type { TileSlot } from '$lib/types';
 
   interface Item {
@@ -17,7 +17,6 @@
   const SWIPE_MIN_X = 60;
   const SWIPE_MAX_Y = 50;
 
-  const palette = $derived(categoryPalette(deck.activePage?.color));
   const grid = $derived(gridOf(deck.activePage));
   /** Denser grids need smaller icons and text to stay legible. */
   const compact = $derived(grid.rows > 3 || grid.cols > 5);
@@ -119,7 +118,6 @@
           {compact}
           slot={item.slot}
           {index}
-          {palette}
           onchoose={openPicker}
           onremove={remove}
         />
@@ -140,8 +138,8 @@
 
   .grid {
     display: grid;
-    gap: 24px;
-    padding: 0 32px;
+    gap: 14px;
+    padding: 0 24px;
     flex: 1;
     min-height: 0;
   }

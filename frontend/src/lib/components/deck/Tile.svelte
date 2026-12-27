@@ -3,15 +3,15 @@
   import { api } from '$lib/services/api';
   import * as sound from '$lib/services/sound';
   import { editMode } from '$lib/stores/editMode.svelte';
+  import { obs } from '$lib/stores/obs.svelte';
   import { status } from '$lib/stores/status.svelte';
+  import { signalOf } from '$lib/signal';
   import { tileIcon, tileLabel } from '$lib/types';
   import type { TileSlot } from '$lib/types';
-  import type { tokens } from '$lib/theme';
 
   interface Props {
     slot: TileSlot;
     index: number;
-    palette: (typeof tokens)['category'][keyof (typeof tokens)['category']];
     /** Edit mode: the ✕ badge was tapped. */
     onremove?: (slot: TileSlot) => void;
     /** An empty slot was tapped: pick the action that fills it. */
@@ -20,10 +20,27 @@
     compact?: boolean;
   }
 
-  let { slot, index, palette, onremove, onchoose, compact = false }: Props = $props();
+  let { slot, index, onremove, onchoose, compact = false }: Props = $props();
 
   type Phase = 'idle' | 'pending' | 'ok' | 'error';
   let phase = $state<Phase>('idle');
+
+  /** What OBS says about this tile: on air, live, muted, offline… */
+  const signal = $derived(signalOf(slot.tile?.action, obs.state, obs.streamMs, obs.recordMs));
+
+  /**
+   * Ending a live takes two taps. A finger that slips on the same tile that
+   * started the stream would otherwise cut it off in front of everyone.
+   */
+  const CONFIRM_MS = 3000;
+  let armed = $state(false);
+  let armTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function disarm() {
+    if (armTimer) clearTimeout(armTimer);
+    armTimer = null;
+    armed = false;
+  }
 
   const LONG_PRESS_MS = 500;
   const MOVE_TOLERANCE = 12;
@@ -112,6 +129,12 @@
     if (!tile || phase === 'pending') return;
 
     sound.click();
+    if (signal.risky && !armed) {
+      armed = true;
+      armTimer = setTimeout(disarm, CONFIRM_MS);
+      return;
+    }
+    disarm();
     phase = 'pending';
     // Stay pressed in while the action is in flight — the held button *is* the
     // "sending" indicator, so there's no spinner loop.
@@ -146,12 +169,13 @@
   class="cell tile-in"
   class:wiggle={editMode.active}
   class:compact
-  style="--i: {index}; --bg: {palette.bg}; --text: {palette.text}; --accent: {palette.accent}; --accent-deep: {palette.accentDeep}"
+  style="--i: {index}"
 >
   {#if slot.tile}
     <button
       type="button"
-      class="tile"
+      class="tile {armed ? 'live' : signal.tone}"
+      class:armed
       class:is-ok={phase === 'ok'}
       class:is-error={phase === 'error'}
       class:is-pending={phase === 'pending'}
@@ -163,9 +187,12 @@
       onpointerleave={abort}
       aria-label={tileLabel(slot.tile)}
     >
-      <i class="ph-duotone ph-{tileIcon(slot.tile)} icon" aria-hidden="true"></i>
-      <span class="text-tile-title">{tileLabel(slot.tile)}</span>
-      <span class="text-tile-subtitle subtitle">{slot.tile.action?.type ?? ''}</span>
+      <span class="led" class:tally={armed || signal.tone === 'live'}></span>
+      <span class="face">
+        <i class="ph ph-{tileIcon(slot.tile)} icon" aria-hidden="true"></i>
+        <span class="text-tile-title title">{tileLabel(slot.tile)}</span>
+        <span class="console subtitle">{armed ? 'Encore pour couper' : signal.text}</span>
+      </span>
     </button>
 
     {#if editMode.active}
@@ -209,63 +236,132 @@
   .empty {
     width: 100%;
     height: 100%;
-    border-radius: var(--radius-tile, 24px);
+    border-radius: 12px;
     touch-action: none;
   }
 
+  /* A key cap: pilot light on top, engraving at the bottom. */
   .tile {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0 0.75rem;
-    text-align: center;
-    background: var(--bg);
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    text-align: left;
+    background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
     color: var(--text);
     box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.06),
-      0 4px 12px rgb(0 0 0 / 0.06);
+      inset 0 1px 0 var(--key-edge),
+      var(--key-shadow);
     cursor: pointer;
-    /* Shadow eases with the press; the scale itself is spring-driven in JS. */
     transition: box-shadow 140ms ease;
   }
 
-  /* Held while an action is in flight: a real pressed-in button, no spinner. */
+  .led {
+    flex: none;
+    width: 34px;
+    height: 4px;
+    border-radius: 2px;
+    /* Unlit unless it means something; the page's colour is on its tab. */
+    background: var(--led-off);
+  }
+
+  .tile.on {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+  .tile.on .led {
+    background: var(--amber);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--amber) 60%, transparent);
+  }
+
+  .tile.live {
+    border-color: var(--live);
+    color: var(--live-text);
+  }
+  .tile.live .led {
+    background: var(--live);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--live) 65%, transparent);
+  }
+  .tile.armed {
+    background: var(--live-soft);
+  }
+
+  /* OBS closed, or a scene it no longer has: still tappable, visibly asleep. */
+  .tile.off .icon,
+  .tile.off .title {
+    opacity: 0.5;
+  }
+
+  /* Held while an action is in flight: a real pressed-in key, no spinner. */
   .tile.is-pending {
-    box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.14);
+    box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.45);
   }
   .tile.is-pending .icon {
     opacity: 0.5;
     transition: opacity 120ms ease;
   }
 
+  .face {
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    min-width: 0;
+  }
+
   .icon {
-    font-size: 64px;
+    font-size: 40px;
     line-height: 1;
-    color: var(--accent-deep);
+  }
+
+  .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin-top: 10px;
+    color: var(--text-strong);
+  }
+
+  .subtitle {
+    margin-top: 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .on .subtitle,
+  .live .subtitle {
+    color: inherit;
   }
 
   /* 6x6 leaves roughly half the height per tile, so scale the contents down
      rather than letting the icon push the label out. */
-  .compact .icon {
-    font-size: 40px;
-  }
-
   .compact .tile {
-    gap: 0.25rem;
+    padding: 10px 12px;
   }
-
-  .compact :global(.text-tile-title) {
-    font-size: 14px;
+  .compact .icon {
+    font-size: 23px;
   }
-
+  .compact .title {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    margin-top: 5px;
+    font-size: 17px;
+  }
   .compact .subtitle {
-    display: none;
+    margin-top: 2px;
+    font-size: 11px;
   }
-
-  .subtitle {
-    color: color-mix(in srgb, var(--text) 55%, transparent);
+  .compact .led {
+    width: 24px;
+    height: 3px;
   }
 
   /* Tappable at all times — adding an action does not require edit mode. Kept
@@ -273,7 +369,7 @@
   .empty {
     display: grid;
     place-items: center;
-    border: 2px dashed color-mix(in srgb, var(--accent) 25%, transparent);
+    border: 1px dashed var(--border);
     color: var(--muted);
     opacity: 0.55;
     cursor: pointer;
@@ -282,10 +378,9 @@
   .empty.addable {
     opacity: 1;
     border-style: solid;
-    border-color: var(--accent);
-    color: var(--accent-deep);
-    background: var(--bg);
-    cursor: pointer;
+    border-color: var(--amber);
+    color: var(--amber);
+    background: var(--amber-soft);
   }
 
   /* Delete badge, iOS-style, hanging off the top-left corner. */
@@ -300,8 +395,8 @@
     width: 32px;
     height: 32px;
     border-radius: 999px;
-    background: #1c1c1e;
-    color: #fff;
+    background: var(--live);
+    color: var(--bg);
     font-size: 16px;
     box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
     cursor: pointer;
@@ -321,17 +416,17 @@
   }
   @keyframes ring-ok {
     from {
-      box-shadow: 0 0 0 0 rgb(52 199 89 / 0.85);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 85%, transparent);
     }
     to {
-      box-shadow: 0 0 0 14px rgb(52 199 89 / 0);
+      box-shadow: 0 0 0 14px transparent;
     }
   }
 
   /* Error: a tight, damped shake with a red ring. */
   .is-error {
     animation: shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
-    box-shadow: 0 0 0 3px rgb(255 59 48 / 0.55);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 60%, transparent);
   }
   @keyframes shake {
     0%,
@@ -380,7 +475,7 @@
       animation: none !important;
     }
     .is-error {
-      box-shadow: 0 0 0 3px rgb(255 59 48 / 0.55);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 60%, transparent);
     }
   }
 </style>

@@ -1,11 +1,9 @@
 <script lang="ts">
   import { tileIcon, tileLabel } from '$lib/types';
   import type { TileSlot } from '$lib/types';
-  import type { tokens } from '$lib/theme';
 
   interface Props {
     slot: TileSlot;
-    palette: (typeof tokens)['category'][keyof (typeof tokens)['category']];
     onedit: (slot: TileSlot) => void;
     onremove: (slot: TileSlot) => void;
     onduplicate: (slot: TileSlot) => void;
@@ -15,7 +13,7 @@
     ondropaction: (slot: TileSlot, actionId: string) => void;
   }
 
-  let { slot, palette, onedit, onremove, onduplicate, onconfigure, ondropaction }: Props =
+  let { slot, onedit, onremove, onduplicate, onconfigure, ondropaction }: Props =
     $props();
 
   let menuOpen = $state(false);
@@ -44,7 +42,6 @@
   class="cell"
   class:filled={slot.tile}
   class:drag-over={dragOver}
-  style="--bg: {palette.bg}; --text: {palette.text}; --accent: {palette.accent}; --accent-deep: {palette.accentDeep}"
   ondragover={onDragOver}
   ondragleave={() => (dragOver = false)}
   ondrop={onDrop}
@@ -56,11 +53,8 @@
       onclick={() => onedit(slot)}
       aria-label="Modifier {tileLabel(slot.tile)}"
     >
-      <i
-        class="ph-duotone ph-{tileIcon(slot.tile)} icon"
-        style="color: {palette.accentDeep}"
-        aria-hidden="true"
-      ></i>
+      <span class="led"></span>
+      <i class="ph ph-{tileIcon(slot.tile)} icon" aria-hidden="true"></i>
       <span class="label">{tileLabel(slot.tile)}</span>
     </button>
 
@@ -140,47 +134,57 @@
     place-items: stretch;
     min-width: 0;
     min-height: 0;
-    border-radius: 24px;
+    border-radius: 10px;
   }
 
   .cell:not(.filled) {
-    border: 2px dashed var(--border);
+    border: 1px dashed var(--border);
   }
 
   .cell.drag-over {
-    outline: 3px solid var(--accent);
+    outline: 2px solid var(--amber);
     outline-offset: 2px;
   }
 
+  /* The same key cap as on the Deck, at the editor's scale. */
   .body {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 5px;
     width: 100%;
     height: 100%;
-    padding: 4px;
-    border-radius: 24px;
-    background: var(--bg);
-    color: var(--text);
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
     box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.06),
-      0 4px 12px rgb(0 0 0 / 0.06);
+      inset 0 1px 0 var(--key-edge),
+      var(--key-shadow);
     cursor: grab;
   }
 
+  .led {
+    width: 22px;
+    height: 3px;
+    margin-bottom: auto;
+    border-radius: 2px;
+    background: var(--led-off);
+  }
+
   .icon {
-    font-size: 30px;
+    font-size: 26px;
     line-height: 1;
   }
 
   .label {
-    font-size: 12px;
-    font-weight: 500;
-    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
     max-width: 100%;
-    line-height: 1.2;
+    line-height: 1.15;
+    color: var(--text-strong);
     /* Wrap onto a second line rather than truncating with an ellipsis; clamp
        at two lines so a long label never pushes the icon around. */
     display: -webkit-box;
@@ -209,14 +213,14 @@
     place-items: center;
     width: 26px;
     height: 26px;
-    border-radius: 999px;
+    border-radius: 8px;
     color: var(--text);
     opacity: 0.5;
   }
 
   .menu-btn:hover {
     opacity: 1;
-    background: rgb(255 255 255 / 0.6);
+    background: var(--hover);
   }
 
   .menu {
@@ -230,9 +234,7 @@
     padding: 4px;
     border-radius: 14px;
     background: var(--surface);
-    box-shadow:
-      0 4px 12px rgb(0 0 0 / 0.08),
-      0 12px 32px rgb(0 0 0 / 0.08);
+    box-shadow: var(--overlay-shadow);
   }
 
   .menu button {
@@ -242,7 +244,7 @@
     width: 100%;
     padding: 8px 10px;
     border-radius: 10px;
-    font-size: 13px;
+    font-size: 14px;
     text-align: left;
     color: var(--text);
   }
@@ -252,6 +254,6 @@
   }
 
   .menu .danger {
-    color: #c4271e;
+    color: var(--live-text);
   }
 </style>

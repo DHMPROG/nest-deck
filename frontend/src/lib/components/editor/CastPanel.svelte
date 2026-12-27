@@ -225,8 +225,8 @@
     height: 40px;
     max-width: 180px;
     padding: 0 12px;
-    border-radius: 999px;
-    font-size: 13px;
+    border-radius: 8px;
+    font-size: 14px;
     font-weight: 500;
   }
 
@@ -235,8 +235,8 @@
   }
 
   .trigger.on {
-    background: #e3f9e9;
-    color: #0f3a1a;
+    background: var(--cat-meeting);
+    color: var(--cat-meeting-text);
   }
 
   .dot {
@@ -248,7 +248,7 @@
   }
 
   .dot.live {
-    background: #34c759;
+    background: var(--amber);
   }
 
   .panel {
@@ -258,11 +258,9 @@
     z-index: 40;
     width: 300px;
     padding: 12px;
-    border-radius: 18px;
+    border-radius: 12px;
     background: var(--surface);
-    box-shadow:
-      0 4px 12px rgb(0 0 0 / 0.08),
-      0 12px 32px var(--border);
+    box-shadow: var(--overlay-shadow);
   }
 
   .panel header {
@@ -278,8 +276,8 @@
     gap: 5px;
     padding: 5px 9px;
     border-radius: 8px;
-    font-size: 12px;
-    color: #007aff;
+    font-size: 14px;
+    color: var(--amber);
   }
 
   .ghost:disabled {
@@ -293,19 +291,19 @@
     gap: 8px;
     padding: 10px;
     margin-bottom: 8px;
-    border-radius: 12px;
-    background: #e3f9e9;
+    border-radius: 8px;
+    background: var(--cat-meeting);
   }
 
   .current .name {
     font-size: 14px;
     font-weight: 600;
-    color: #0f3a1a;
+    color: var(--cat-meeting-text);
   }
 
   .current .sub {
-    font-size: 12px;
-    color: #248a3d;
+    font-size: 14px;
+    color: var(--cat-meeting-deep);
   }
 
   .current-actions {
@@ -317,13 +315,13 @@
   .mini {
     padding: 5px 10px;
     border-radius: 8px;
-    background: rgb(255 255 255 / 0.7);
-    font-size: 12px;
+    background: var(--hover);
+    font-size: 14px;
     font-weight: 600;
   }
 
   .mini.danger {
-    color: #c4271e;
+    color: var(--live-text);
   }
 
   .devices {
@@ -350,8 +348,8 @@
   }
 
   .device.active {
-    background: #e3f9e9;
-    color: #0f3a1a;
+    background: var(--cat-meeting);
+    color: var(--cat-meeting-text);
   }
 
   .device span {
@@ -362,19 +360,19 @@
   }
 
   .device small {
-    font-size: 11px;
+    font-size: 14px;
     color: var(--muted);
   }
 
   .hint,
   .error {
     padding: 10px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--muted);
   }
 
   .error {
-    color: #c4271e;
+    color: var(--live-text);
   }
 
   .ipad {
@@ -387,7 +385,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--muted);
     margin-bottom: 7px;
@@ -400,15 +398,15 @@
     width: 100%;
     padding: 9px 10px;
     border-radius: 10px;
-    background: #e1f3ff;
-    color: #0051d5;
-    font-size: 13px;
+    background: var(--amber-soft);
+    color: var(--amber);
+    font-size: 14px;
     font-weight: 600;
     text-align: left;
   }
 
   .url:hover {
-    background: #d3ecff;
+    background: var(--hover);
   }
 
   .url span {
@@ -417,7 +415,7 @@
 
   .ipad-hint {
     margin-top: 6px;
-    font-size: 11px;
+    font-size: 14px;
     color: var(--muted);
     line-height: 1.35;
   }

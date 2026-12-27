@@ -1,23 +1,21 @@
 /**
- * Light / dark theme, driven by `data-theme` on <html> and persisted so it
- * sticks across reloads (and the 9-minute Deck refresh). Falls back to the OS
- * preference the first time.
+ * Night / day mode, driven by `data-theme` on <html> and persisted so it sticks
+ * across reloads (and the 9-minute Deck refresh). Night unless told otherwise:
+ * the OS preference is ignored on purpose, the console is dark by design.
  */
 
 type Mode = 'light' | 'dark';
 
-const KEY = 'nest-deck-theme';
+// Not the key of the pastel theme: a choice made for it says nothing about this one.
+const KEY = 'nest-deck-regie';
 
 class Theme {
-  mode = $state<Mode>('light');
+  mode = $state<Mode>('dark');
 
-  /** Read the saved (or OS) preference and apply it. Call once on mount. */
+  /** Read the saved preference and apply it. Call once on mount. */
   init() {
     if (typeof window === 'undefined') return;
-    const saved = localStorage.getItem(KEY) as Mode | null;
-    this.mode =
-      saved ??
-      (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    this.mode = localStorage.getItem(KEY) === 'light' ? 'light' : 'dark';
     this.#apply();
   }
 

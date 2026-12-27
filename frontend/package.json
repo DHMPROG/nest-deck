@@ -10,7 +10,8 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@fontsource-variable/manrope": "^5.1.0",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/ibm-plex-sans-condensed": "^6.0.0",
     "@phosphor-icons/web": "^2.1.1",
     "svelte-dnd-action": "^0.9.49"
   },

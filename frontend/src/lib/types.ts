@@ -126,6 +126,55 @@ export interface ObsState {
   audio_inputs: { name: string; device: boolean }[];
 }
 
+/** Where an input goes: the audience, your ears, or both. */
+export type ObsOutput = 'stream' | 'both' | 'headphones';
+
+export interface ObsInput {
+  name: string;
+  /** OBS input kind, e.g. `wasapi_input_capture`. */
+  kind: string;
+  /** A real device (mic, desktop, app) rather than a media or browser source. */
+  device: boolean;
+  mic: boolean;
+  db: number;
+  muted: boolean;
+  output: ObsOutput;
+}
+
+/** Live mirror of OBS (`GET /api/obs/live`, then `obs_state` events). */
+export interface ObsLiveState {
+  connected: boolean;
+  address: string;
+  error: string | null;
+  version: string | null;
+  scene: string | null;
+  scenes: string[];
+  stream: {
+    active: boolean;
+    reconnecting: boolean;
+    duration_ms: number;
+    health: { kbps: number; dropped: number; congestion: number } | null;
+  };
+  record: { active: boolean; paused: boolean; duration_ms: number };
+  /** null when the replay buffer / virtual camera is not set up in OBS. */
+  replay: boolean | null;
+  vcam: boolean | null;
+  inputs: ObsInput[];
+  /** Everything the audience hears is muted by the panic button. */
+  panic: boolean;
+}
+
+/** Outcome of "import my OBS scenes". */
+export interface SceneImport {
+  page_id: string | null;
+  added: string[];
+  /** Tiles whose scene no longer exists in OBS. Reported, never deleted. */
+  stale: string[];
+  total: number;
+  new_pages: string[];
+  new_tiles: string[];
+}
+
 export interface FireResult {
   status: 'ok' | 'error';
   message: string;

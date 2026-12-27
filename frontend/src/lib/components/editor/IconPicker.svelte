@@ -142,8 +142,8 @@
     gap: 8px;
     padding: 8px;
     border: 1px solid var(--border);
-    border-radius: 12px;
-    background: rgb(0 0 0 / 0.02);
+    border-radius: 8px;
+    background: var(--surface-sunken);
   }
 
   .head {
@@ -157,7 +157,7 @@
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--surface);
     border: 1px solid var(--border);
     font-size: 20px;
@@ -165,7 +165,7 @@
   }
 
   .current code {
-    font-size: 11px;
+    font-size: 14px;
     color: var(--muted);
     max-width: 110px;
     overflow: hidden;
@@ -207,19 +207,19 @@
   }
 
   .icon.on {
-    background: #1c1c1e;
-    color: #fff;
+    background: var(--amber);
+    color: var(--on-amber);
   }
 
   .empty {
     grid-column: 1 / -1;
     padding: 12px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--muted);
   }
 
   small {
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 400;
     color: var(--muted);
   }
