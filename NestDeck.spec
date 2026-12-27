@@ -35,6 +35,7 @@ for pkg in (
     "spotipy",
     "pynput",
     "obsws_python",
+    "websockets",
     "sse_starlette",
 ):
     d, b, h = collect_all(pkg)

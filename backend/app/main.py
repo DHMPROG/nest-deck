@@ -24,6 +24,7 @@ from .routes import (
     tiles,
 )
 from .seed import seed
+from .services.obs_link import link as obs_link
 
 
 @asynccontextmanager
@@ -33,7 +34,9 @@ async def lifespan(app: FastAPI):
     # Sync routes run in the threadpool; the broadcaster needs this loop to
     # dispatch SSE events from those threads.
     events_module.set_main_loop(asyncio.get_running_loop())
+    obs_link.start()
     yield
+    await obs_link.stop()
 
 
 app = FastAPI(

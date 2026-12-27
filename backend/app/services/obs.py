@@ -69,6 +69,28 @@ def _toggle_scene_item(client, args: dict) -> bool:
     return not enabled
 
 
+# Toast shown on the Deck, in place of the raw request name.
+_DONE = {
+    "ToggleStream": "live basculé",
+    "StartStream": "live lancé",
+    "StopStream": "live arrêté",
+    "ToggleRecord": "enregistrement basculé",
+    "ToggleRecordPause": "pause de l’enregistrement basculée",
+    "SaveReplayBuffer": "replay sauvegardé",
+    "ToggleReplayBuffer": "replay buffer basculé",
+    "ToggleVirtualCam": "caméra virtuelle basculée",
+    "TriggerStudioModeTransition": "transition lancée",
+}
+
+
+def _describe(request: str, args: dict) -> str:
+    if request == "SetCurrentProgramScene":
+        return f"scène → {args.get('sceneName')}"
+    if request == "ToggleInputMute":
+        return f"son basculé · {args.get('inputName')}"
+    return _DONE.get(request, f"OBS · {request}")
+
+
 def _call(host: str, port: int, password: str, request: str, args: dict) -> dict:
     client = _client(host, port, password)
     try:
@@ -76,12 +98,12 @@ def _call(host: str, port: int, password: str, request: str, args: dict) -> dict
             shown = _toggle_scene_item(client, args)
             return {
                 "status": "ok",
-                "message": f"OBS · {args.get('sourceName')} {'affiché' if shown else 'masqué'}",
+                "message": f"{args.get('sourceName')} {'affiché' if shown else 'masqué'}",
             }
         client.send(request, args or None)
     finally:
         _close(client)
-    return {"status": "ok", "message": f"OBS · {request}"}
+    return {"status": "ok", "message": _describe(request, args or {})}
 
 
 def _reason(exc: BaseException) -> str:

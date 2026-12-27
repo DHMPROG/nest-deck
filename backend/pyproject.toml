@@ -13,6 +13,7 @@ dependencies = [
     "sqlmodel>=0.0.22",
     "sse-starlette>=2.1",
     "obsws-python>=1.7",
+    "websockets>=15",
     "spotipy>=2.24",
     "pynput>=1.7",
     "pychromecast>=14",

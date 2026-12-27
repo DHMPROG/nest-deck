@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from ..services import autostart
+from ..services.obs_link import link
 from ..services import settings as store
 
 router = APIRouter(tags=["settings"])
@@ -42,7 +43,7 @@ def get_settings() -> dict[str, Any]:
 
 
 @router.patch("/settings")
-def patch_settings(body: SettingsPatch) -> dict[str, Any]:
+async def patch_settings(body: SettingsPatch) -> dict[str, Any]:
     data = body.model_dump(exclude_unset=True)
 
     if "autostart" in data:
@@ -53,5 +54,7 @@ def patch_settings(body: SettingsPatch) -> dict[str, Any]:
 
     if data:
         store.update(data)
+    if data.keys() & {"obs_url", "obs_password"}:
+        link.reconnect()
 
     return _snapshot()
